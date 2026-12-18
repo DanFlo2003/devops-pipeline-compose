@@ -1,0 +1,57 @@
+name: Pipeline CI-CD Docker Compose
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  validar_y_desplegar:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+
+      - name: Verificar Docker
+        run: |
+          docker --version
+          docker compose version
+
+      - name: Validar configuracion YAML
+        run: docker compose config -q
+
+      - name: Construir imagen Docker
+        run: docker compose build backend
+
+      - name: Levantar backend
+        run: docker compose up -d backend
+
+      - name: Ejecutar pruebas
+        run: docker compose run --rm pruebas
+
+      - name: Mostrar reporte
+        if: always()
+        run: |
+          if [ -f reports/resultados.txt ]; then
+            cat reports/resultados.txt
+          else
+            echo "No se generó reporte"
+          fi
+
+      - name: Guardar reporte
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: reporte-pruebas
+          path: reports/resultados.txt
+          if-no-files-found: warn
+
+      - name: Mostrar logs
+        if: always()
+        run: docker compose logs
+
+      - name: Detener servicios
+        if: always()
+        run: docker compose down

@@ -1,0 +1,35 @@
+services:
+
+  backend:
+    build:
+      context: ./backend
+    expose:
+      - "5000"
+    networks:
+      - red_devops
+
+  pruebas:
+    image: python:3.11-slim
+    working_dir: /tests
+    volumes:
+      - ./tests:/tests:ro
+      - ./reports:/reports
+    environment:
+      BASE_URL: http://backend:5000
+    depends_on:
+      - backend
+    command:
+      - sh
+      - -c
+      - >
+        python -u test_api.py
+        > /reports/resultados.txt 2>&1;
+        resultado=$$?;
+        cat /reports/resultados.txt;
+        exit $$resultado
+    networks:
+      - red_devops
+
+networks:
+  red_devops:
+    driver: bridge
